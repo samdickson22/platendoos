@@ -9,6 +9,10 @@ What changed per release. Details of each mod are on the [documentation site](ht
   each. Now they run on, and the deck's track gets a place of its own next to them (`analyze_keep_running=0`: as before).
 - An analysis that rekordbox stops while Beat This! replaces its beat detector no longer waits for the grid
   (bettergrid, macOS).
+- **Fixed: quitting rekordbox while a track's stems were being separated could end in a crash report** (stemcache,
+  macOS). The separation asked for the decks' playheads after rekordbox had closed its audio engine, which started a
+  second one in the middle of the shutdown. It now stops there, and no longer loads rekordbox's own stem model for the
+  chunk it was at.
 
 ## 0.9.8 (2026-12-23)
 

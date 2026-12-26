@@ -7,6 +7,7 @@ To update, run the new patcher: it updates platendoos in place.
 
 - **Fixed: loading a new track while rekordbox analyses others no longer freezes the window for seconds** (macOS). The
   running analyses go on, and the deck's track is analysed next to them.
+- **Fixed:** quitting rekordbox while stems were being separated could end in a crash report (macOS).
 
 ## 0.9.8 (2026-12-23)
 
