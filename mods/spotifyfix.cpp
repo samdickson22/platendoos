@@ -103,6 +103,13 @@ extern "C" void rbm_hook_spotify_token_set(void* service, const JStr& token) {
 // the missing metadata of the Spotify rows it shows) holds the API lock, and before its request asks the listeners
 // whether the network is up (Auth::getClientToken), which waits for the listener lock. So the lookup runs without the
 // listener lock: the list may change while a listener is called (JUCE keeps track of the calls under way).
+// rekordbox 7.3.0 has no such deadlock: its network check (the function below) reads a flag and takes no lock, and the
+// lookup keeps the listener lock as rekordbox means it to.
+static bool g_checkLocks = true;
+static bool networkCheckLocks() {
+    const char* check = "__ZNSt3__110__function6__funcIZN9streaming7spotify7Service10initializeEbE3$_1NS_9allocatorIS5_EEFbvEEclEv";
+    return !symbol(check) || callSite(check, "__ZNK4juce15CriticalSection5enterEv", 0);
+}
 static thread_local pthread_mutex_t* t_listenerLock;  // the one this thread took last, to call onDownloadRequest
 typedef void (*LockFn)(const void*);
 typedef void* (*LookupFn)(void* bridge, const JStr& uri);
@@ -112,7 +119,7 @@ extern "C" void* rbm_hook_sp_dl_lookup(void* bridge, const JStr& uri) {
     // (juce::CriticalSection is a recursive mutex: if this thread doesn't hold it, the unlock fails and changes nothing)
     struct Unlocked {
         pthread_mutex_t* lock = std::exchange(t_listenerLock, nullptr);
-        bool held = g_on && lock && pthread_mutex_unlock(lock) == 0;
+        bool held = g_on && g_checkLocks && lock && pthread_mutex_unlock(lock) == 0;
         ~Unlocked() { if (held) pthread_mutex_lock(lock); }
     } unlocked;
     return RBM_ORIG(sp_dl_lookup, LookupFn)(bridge, uri);
@@ -168,6 +175,10 @@ RBM_PROVIDE("spotifyfix", "spotifyfix.httpEnter", httpEnter, &g_on);
 RBM_PROVIDE("spotifyfix", "spotifyfix.httpLeave", httpLeave, &g_on);
 
 static void init() {
+#ifndef _WIN32
+    g_checkLocks = networkCheckLocks();
+    if (!g_checkLocks) logf("spotifyfix: this rekordbox checks the network without a lock: Spotify loads are left as they are");
+#endif
     void** jvt = at<void**>(A_jobVt) + 2;
     void** svt = at<void**>(A_serviceVt) + 2;
     o_jobRun = (SelfFn)jvt[V_jobRun / 8], o_logOut = (SelfFn)svt[V_logOut / 8];  // (before the patches: calls may come in at once)

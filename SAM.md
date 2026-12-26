@@ -1,8 +1,8 @@
 # What this branch is
 
 `sam/main` is [platendoos](https://github.com/idiidk/platendoos) plus a few fixes that upstream doesn't have. Some are
-waiting there as pull requests. The others fix bugs in rekordbox itself and stay here. Everything below is macOS only,
-made for rekordbox 7.2.19.
+waiting there as pull requests. The others fix bugs in rekordbox itself and stay here. Everything below is macOS only.
+It builds from rekordbox 7.3.0 or 7.2.19.
 
 ## What it adds
 
@@ -14,8 +14,8 @@ made for rekordbox 7.2.19.
 
 `CHANGELOG.md` has the details, under the version marked "not released yet".
 
-rekordbox 7.3.0 appears to have fixed the Spotify hang itself: its network check no longer takes the second lock. That
-comes from reading the 7.3.0 executable, not from running it. 7.2.20 wasn't checked.
+rekordbox 7.3.0 fixed the Spotify hang itself: its network check no longer takes the second lock. `spotifyfix` looks for
+that lock when rekordbox starts, and leaves Spotify loads alone if it's gone. 7.2.20 wasn't checked.
 
 ## Taking in a new upstream version
 
@@ -37,7 +37,7 @@ A new fix gets its own branch from `origin/main`, then a merge into this one.
 
 ## Building
 
-You need an unmodified rekordbox 7.2.19 and Xcode's command line tools.
+You need an unmodified rekordbox 7.3.0 or 7.2.19 and Xcode's command line tools.
 
 ```sh
 tools/build/fetch_inputs.sh     # once: the models

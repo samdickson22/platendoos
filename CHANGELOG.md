@@ -15,8 +15,8 @@ What changed per release. Details of each mod are on the [documentation site](ht
   chunk it was at.
 - **Fixed: loading a Spotify track could hang rekordbox for good** (spotifyfix, macOS). While rekordbox was still
   requesting missing metadata of the Spotify rows on screen, a deck load and one of those requests could each hold a
-  lock the other needed. The load now gives its lock back while it looks the track up. Adds three hooks: rebuild with
-  `build.sh`, not `install.sh`.
+  lock the other needed. The load now gives its lock back while it looks the track up. rekordbox 7.3.0 doesn't have
+  this deadlock, and there the load is left alone. Adds three hooks: rebuild with `build.sh`, not `install.sh`.
 
 ## 0.9.8 (2026-12-23)
 
