@@ -10,9 +10,12 @@ made for rekordbox 7.2.19.
 |---|---|---|---|
 | Loading a new track while rekordbox analyses others no longer freezes the window for seconds. Setting: `analyze_keep_running` | `analyzer`, `bettergrid` | `fix/deck-load-during-analysis` | [Open pull request](https://github.com/idiidk/platendoos/pull/7) |
 | Quitting while stems are being separated no longer crashes. | `stemcache` | `fix/quit-during-stems` | [Open pull request](https://github.com/idiidk/platendoos/pull/8) |
-| Loading a Spotify track while the list is still filling in no longer hangs rekordbox for good. The bug is in rekordbox. | `spotifyfix` | `fix/spotify-load-deadlock` | Not sent, lives here |
+| Loading a Spotify track while the list is still filling in no longer hangs rekordbox for good. The bug is in rekordbox 7.2.19. | `spotifyfix` | `fix/spotify-load-deadlock` | Not sent, lives here |
 
 `CHANGELOG.md` has the details, under the version marked "not released yet".
+
+rekordbox 7.3.0 appears to have fixed the Spotify hang itself: its network check no longer takes the second lock. That
+comes from reading the 7.3.0 executable, not from running it. 7.2.20 wasn't checked.
 
 ## Taking in a new upstream version
 
@@ -23,7 +26,7 @@ git merge origin/main
 ```
 
 - Merge, don't rebase, so the fixes keep the commits their pull requests have.
-- `CHANGELOG.md` and `website/docs/getting-started/release-notes.md` will conflict. Keep both sides, and put this
+- `CHANGELOG.md` and `website/docs/getting-started/release-notes.md` often conflict. Keep both sides, and put this
   branch's entries under the newest "not released yet" heading.
 - When upstream merges one of the pull requests, take upstream's version of that code and delete the row above.
 - For a new rekordbox version, read [docs/rekordbox-updates.md](docs/rekordbox-updates.md) first. The Spotify fix needs
@@ -38,9 +41,10 @@ You need an unmodified rekordbox 7.2.19 and Xcode's command line tools.
 
 ```sh
 tools/build/fetch_inputs.sh     # once: the models
+mkdir -p ~/Applications
 ./build.sh "/Applications/rekordbox 7/rekordbox.app" ~/Applications/platendoos.app
 ```
 
 `build.sh` quits a running platendoos and replaces the app at the second path, so build to another path to keep the old
-one. Use `build.sh` after every merge. `install.sh` only swaps the mods' library, and these fixes also add hooks to
-rekordbox's own executable.
+one. Use `build.sh` after every merge. `install.sh` doesn't patch rekordbox's executable again, and these fixes
+add hooks there.
