@@ -1,5 +1,6 @@
 // spotifyfix: stops Spotify playlists from reloading in a loop, and rekordbox's Spotify client from deadlocking
-// when a new client token arrives during a list refresh (see rbm_hook_spotify_token_set).
+// when a new client token arrives during a list refresh (see rbm_hook_spotify_token_set) or a track is loaded while
+// others' metadata is on its way (rbm_hook_sp_dl_lookup).
 //
 // Spotify's API returns a revision_id that flip-flops between two values for an unchanged playlist.
 // rekordbox compares it (juce::operator!=) in four places in db::SpotifyBridge and on any difference
@@ -11,6 +12,10 @@
 #include <chrono>
 #include <string>
 #include <thread>
+#include <utility>
+#ifndef _WIN32
+#include <pthread.h>
+#endif
 
 using namespace rbm;
 typedef bool (*StrNeFn)(const void*, const void*);
@@ -89,6 +94,32 @@ extern "C" void rbm_hook_spotify_token_set(void* service, const JStr& token) {
         g_tokenInFlight--;
     });
 }
+#endif
+
+#ifndef _WIN32
+// Loading a Spotify track can hang rekordbox for good. Service::requestDownload (and sendLoadEvent) calls the listeners
+// with the Service's listener lock held, and the browser's onDownloadRequest then looks the track up with
+// Service::getTrack, which waits for the Service's API lock. Meanwhile a background getTrack (rekordbox asks for
+// the missing metadata of the Spotify rows it shows) holds the API lock, and before its request asks the listeners
+// whether the network is up (Auth::getClientToken), which waits for the listener lock. So the lookup runs without the
+// listener lock: the list may change while a listener is called (JUCE keeps track of the calls under way).
+static thread_local pthread_mutex_t* t_listenerLock;  // the one this thread took last, to call onDownloadRequest
+typedef void (*LockFn)(const void*);
+typedef void* (*LookupFn)(void* bridge, const JStr& uri);
+extern "C" void rbm_hook_sp_dl_enter(const void* l) { RBM_ORIG(sp_dl_enter, LockFn)(l), t_listenerLock = (pthread_mutex_t*)l; }
+extern "C" void rbm_hook_sp_load_enter(const void* l) { RBM_ORIG(sp_load_enter, LockFn)(l), t_listenerLock = (pthread_mutex_t*)l; }
+extern "C" void* rbm_hook_sp_dl_lookup(void* bridge, const JStr& uri) {
+    // (juce::CriticalSection is a recursive mutex: if this thread doesn't hold it, the unlock fails and changes nothing)
+    struct Unlocked {
+        pthread_mutex_t* lock = std::exchange(t_listenerLock, nullptr);
+        bool held = g_on && lock && pthread_mutex_unlock(lock) == 0;
+        ~Unlocked() { if (held) pthread_mutex_lock(lock); }
+    } unlocked;
+    return RBM_ORIG(sp_dl_lookup, LookupFn)(bridge, uri);
+}
+#else
+// windows-optional: sp_dl_enter sp_load_enter sp_dl_lookup
+// (Not on Windows yet: rekordbox.exe's call sites aren't in the address tables.)
 #endif
 
 // rekordbox can also lock up for good when it logs out of Spotify while a track downloads (Spotify refuses the

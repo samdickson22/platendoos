@@ -2,6 +2,13 @@
 
 What changed per release. Details of each mod are on the [documentation site](https://platendoos.idiidk.nl/mods/).
 
+## 0.9.9 (not released yet)
+
+- **Fixed: loading a Spotify track could hang rekordbox for good** (spotifyfix, macOS). While rekordbox was still
+  requesting missing metadata of the Spotify rows on screen, a deck load and one of those requests could each hold a
+  lock the other needed. The load now gives its lock back while it looks the track up. Adds three hooks: rebuild with
+  `build.sh`, not `install.sh`.
+
 ## 0.9.8 (2026-12-23)
 
 - **Windows `skins`: OpenGL jog wheel & meter texture refresh.** Switching skins live on Windows now invalidates

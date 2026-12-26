@@ -3,6 +3,11 @@
 What changed per release. Downloads are on the [releases page](https://github.com/idiidk/platendoos/releases).
 To update, run the new patcher: it updates platendoos in place.
 
+## 0.9.9 (not released yet)
+
+- **Fixed: loading a Spotify track could hang rekordbox for good** (`spotifyfix`, macOS), most likely right after
+  opening or scrolling a list with many Spotify tracks.
+
 ## 0.9.8 (2026-12-23)
 
 - **Windows `skins`: seamless OpenGL jog wheels & meters.** Switching skins live on Windows now rebuilds cached
