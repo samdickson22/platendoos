@@ -72,6 +72,11 @@ HOOK_X86(spotify_rev_item2, "__ZNSt3__110__function6__funcIZNK2db13SpotifyBridge
 // spotifyfix: Client::onRequestClientTokenCallback -> bl Service::setClientTokenDirect (the new client token; runs
 //   with the Client's lock held, and takes the Service's token lock: the other order from Auth::getClientToken)
 HOOK(spotify_token_set, "__ZN9streaming7spotify6Client28onRequestClientTokenCallbackEPKc15DJDownloadError", 0, 1, "__ZN9streaming7spotify7Service20setClientTokenDirectERKN4juce6StringE", -1)
+// spotifyfix: Service::requestDownload and sendLoadEvent -> bl CriticalSection::enter (the Service's listener lock, +0x58),
+//   and the lookup that SpotifyBrowser::onDownloadRequest, called with that lock held, makes under the API lock (+0x148)
+HOOK(sp_dl_enter, "__ZN9streaming7spotify7Service15requestDownloadERKN4juce6StringEiPNS2_15MessageListenerEPNS2_7MessageEPNS_26StreamingProgressInterfaceE", 0, 1, "__ZNK4juce15CriticalSection5enterEv", -1)
+HOOK(sp_load_enter, "__ZN9streaming7spotify7Service13sendLoadEventEPN6rbxfrm16IDjPlayerControlERKNS_17PlaybackEventInfoE", 0, 1, "__ZNK4juce15CriticalSection5enterEv", -1)
+HOOK(sp_dl_lookup, "__ZN6browse14SpotifyBrowser17onDownloadRequestERKN4juce6StringEi", 0, 1, "__ZN2db15StreamingBridge26getTrackIfNotAlreadyCachedERKN4juce6StringE", -1)
 // analyzer: PlayHistoryManager::timerCallback -> bl DatabaseIF::addTrackToPlayHistory(id)
 //   (x19 = the PlayHistoryManager; its +0x28 is the deck)
 HOOK(history_add, "__ZN6djplay8UiPlayer18PlayHistoryManager13timerCallbackEv", 0, 1, "__ZN2db10DatabaseIF21addTrackToPlayHistoryEj", -1)
